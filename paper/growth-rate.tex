@@ -1,0 +1,335 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\D}{\mathcal D}
+\newcommand{\R}{\mathbb R}
+\newcommand{\avg}{\frac1n\sum_{r=0}^{n-1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\title[Flat ternary polynomial products]{The exponential growth rate of flat ternary\\
+polynomial products\\[4pt]\normalfont\large A Lean-verified proof}
+\author{Eblin Lopez}
+\email{eblin@eblin.dev}
+\urladdr{https://orcid.org/0009-0007-5799-9512}
+\thanks{Archived at Zenodo, \href{https://doi.org/10.5281/zenodo.25212777}{doi:10.5281/zenodo.25212777}. Paper licensed under CC-BY-4.0; accompanying Lean~4 formalization licensed under Apache-2.0.}
+\date{December 14, 2026}
+\begin{document}
+\begin{abstract}
+How often does multiplication preserve the coefficient set $\{-1,0,1\}$?
+Among the $9^M$ ordered pairs of ternary polynomials of degree less than $M$,
+at most $3^M\exp(O(M\log\log M/\log M))$ have their first $M$ product
+coefficients in this set. The exponential growth rate is therefore $3$,
+even if we require the full product to be ternary and both constant terms
+to be $1$. We group digits into balanced ternary integers and evaluate on a
+circle where the uncontrolled part of the product is attenuated. Finite
+Fourier inversion bounds that part on average. A volume estimate then counts
+the possible pairs. The quantitative bound and the four growth limits have
+been formalized in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{The counting problem}
+
+Fix $M\ge1$ and write $\D=\{-1,0,1\}$. A word $a\in\D^M$ represents
+$A(x)=\sum_{i=0}^{M-1}a_i x^i$. This convention includes the zero polynomial
+and allows leading zeros. Call a polynomial \emph{flat} if its coefficients
+belong to $\D$. This is a condition on coefficient height. We impose no lower
+bound on the modulus on the unit circle. All products are taken over the integers. For a second word
+$b$ representing $B(x)$, put $c_k=\sum_{i=0}^k a_i b_{k-i}$, for $0\le k\le 2M-2$.
+Extend both input words and the product coefficients by zero outside their
+index ranges. We count ordered pairs under four conditions.
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Coefficients required to lie in $\D$ & All pairs & $a_0=b_0=1$\\
+\midrule
+$c_0,\ldots,c_{M-1}$ & $T(M)$ & $V(M)$\\
+$c_0,\ldots,c_{2M-2}$ & $F(M)$ & $B(M)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For example, $(1+x+x^2)(1-x-x^2)=1-x^2-2x^3-x^4$. At length three
+this pair contributes to $V(3)$ but fails the full test. Our upper bound
+allows the entire tail starting at degree $M$ to be unrestricted.
+
+\begin{theorem}\label{main}
+As $M\to\infty$,
+\[
+ T(M)\le 3^M\exp\!\left(O\!\left(\frac{M\log\log M}{\log M}\right)\right).
+\]
+For each $N\in\{T,V,F,B\}$, we have $\lim_{M\to\infty}N(M)^{1/M}=3$.
+\end{theorem}
+
+The second assertion follows from the first. Multiplication by $1$ gives
+$B(M)\ge3^{M-1}$, and every count lies between $B(M)$ and $T(M)$.
+Equivalently, two independent uniform words pass the truncated test with
+probability $3^{-M+o(M)}$. The difficulty is the dependence between the
+coefficient tests, which share most of their input digits.
+
+\subsection*{Related questions}
+Somos~\cite{somos} counts the special case of $V(M)$ in which
+$AB\equiv1\pmod{x^M}$. Each admissible first factor determines its reciprocal
+uniquely. Even this one output has at least $3^{\lfloor M/2\rfloor}$
+representations. Indeed, take $A=1+x^{\lceil M/2\rceil}H$ and
+$B=1-x^{\lceil M/2\rceil}H$ with any flat $H$ of length $\lfloor M/2\rfloor$.
+
+For comparison, a fixed nonzero flat \emph{full} product has at most
+$\exp(O(M/\log M))$ representations. Reduce modulo $3$, where the three
+digits remain distinct, and apply the monic divisor bound of Berman and
+Roth~\cite[Theorem~4]{berman} to the monic associate of the product.
+A monic divisor and a sign determine the first word and hence the second.
+Summing this bound over all $3^{2M-1}-1$ candidate nonzero outputs loses
+the exponential rate sought here.
+
+Drungilas, Jankauskas and \v Siurys~\cite{borwein} ask when a prescribed
+ternary polynomial with nonzero constant term divides a polynomial with a
+specified coefficient alphabet. Here the quotient is itself a ternary word
+of bounded length, and both inputs vary. There is also a correlation
+interpretation. With $g_j=b_{M-1-j}$, zero extension gives
+$\sum_j a_{j+s}g_j=c_{M-1+s}$ in the convention of Katz~\cite{katz}.
+Thus $T(M)$ counts pairs whose absolute aperiodic cross-correlation is at
+most one at every nonpositive shift. For $F(M)$ the bound holds at every shift.
+
+\section{Packing and evaluation}
+
+First take $m=pn$ for positive integers $p,n$. Put
+\[
+ q=3^p,\quad \rho=3^{-1/n},\quad \omega=e^{2\pi i/n},\quad
+ z_r=\rho\omega^r\quad(0\le r<n).
+\]
+The choice $z_r^n=1/3$ serves two purposes. It encodes the digits in each
+residue class modulo $n$ in a single real coordinate, and it gives
+$z_r^m=1/q$ in the decomposition of the product. For $0\le i<n$ set
+\[
+ u_i=3\rho^i\sum_{j=0}^{p-1}3^{p-1-j}a_{i+jn}.
+\]
+Define $v$ from $b$ in the same way. The integer in the sum determines
+the digits by successive reduction modulo $3$. Its absolute value is at
+most $(q-1)/2$. Consequently $|u_i|<3q/2$, and distinct values at
+coordinate $i$ differ by at least $3\rho^i>1$. The same holds for $v$.
+
+For $u\in\R^n$ let $\widehat u_r=n^{-1/2}\sum_{i=0}^{n-1}u_i\omega^{ri}$.
+Regrouping terms by their residue classes gives
+\begin{equation}\label{eval}
+ \widehat u_r=\frac{q}{\sqrt n}A(z_r),\qquad
+ \widehat v_r=\frac{q}{\sqrt n}B(z_r).
+\end{equation}
+For any flat polynomial $P$ of length $m$, apply this identity to its
+packed vector. By Parseval and Cauchy--Schwarz,
+\begin{equation}\label{prefix}
+ \avg |P(z_r)|\le\left(\avg |P(z_r)|^2\right)^{1/2}
+ \le \tfrac32\sqrt n .
+\end{equation}
+Here and below the finite Parseval identity follows by summing powers
+of a primitive root of unity.
+
+\section{The tail on a grid}
+
+Write $AB=P+x^m H$ with $P=\sum_{k<m}c_kx^k$ and
+$H=\sum_{h=0}^{m-1}c_{m+h}x^h$, where $c_{2m-1}=0$.
+Only $P$ is assumed flat. The following estimate uses just the two inputs.
+
+\begin{lemma}\label{tail}
+For any two flat inputs of length $m=pn$,
+$\displaystyle \avg |H(z_r)|\le 100m(1+\log n)$.
+\end{lemma}
+\begin{proof}
+For every complex $\eta$ of modulus one we first show
+\begin{equation}\label{grid}
+ \avg \frac{1}{|1-z_r\eta|}\le4(1+\log n).
+\end{equation}
+Reindex the grid so that the nearest point to angle zero has angle
+$\delta\in[-\pi/n,\pi/n]$. Its contribution to the average is at most
+$1/(n(1-\rho))\le3/2$, since
+$2/3=1-\rho^n\le n(1-\rho)$.
+For $1\le r<n$, put $j=\min(r,n-r)$. The angular distance $s$ of
+$\delta+2\pi r/n$ from zero modulo $2\pi$ is at least
+$(2j-1)\pi/n\ge j\pi/n$. As $\rho\ge1/3$ and $s\le\pi$,
+\[
+ |1-\rho e^{is}|^2=(1-\rho)^2+4\rho\sin^2(s/2)
+ \ge \frac{4s^2}{3\pi^2}.
+\]
+Each $j$ occurs at most twice. The remaining contribution is at most
+$\sqrt3\sum_{j=1}^{\lfloor n/2\rfloor}1/j\le\sqrt3(1+\log n)$,
+which proves \eqref{grid}, including $n=1$.
+
+Let $\xi_s=e^{2\pi i s/(2m)}$ for $0\le s<2m$. Since $\deg(AB)<2m$,
+finite Fourier inversion extracts each coefficient without aliasing.
+Multiplying the formula for $c_{m+h}$ by $z^h$ and summing over $h$ gives,
+for $|z|<1$,
+\[
+ H(z)=\frac1{2m}\sum_{s=0}^{2m-1}
+ A(\xi_s)B(\xi_s)\overline{\xi_s}^{\,m}
+ \frac{1-(z\overline{\xi_s})^m}{1-z\overline{\xi_s}}.
+\]
+The numerator has modulus at most two. Take absolute values, average
+over $z=z_r$, and apply \eqref{grid} with $\eta=\overline{\xi_s}$.
+Parseval on the $2m$ points gives
+\[
+ \frac1{2m}\sum_s |A(\xi_s)B(\xi_s)|
+ \le \left(\sum_i a_i^2\sum_j b_j^2\right)^{1/2}\le m.
+\]
+This gives $8m(1+\log n)$. The lemma uses the looser constant $100$
+to match the formal statement \code{tail_bound}.
+\end{proof}
+
+\section{Counting by volume}
+
+Suppose $q\le\sqrt n$ and set $L=1+\log n$ and $K=1000qpL$.
+Our goal is to replace the $q^2$ possibilities per pair of packed coordinates
+by a volume cost of order $q$ times logarithmic factors.
+
+\begin{lemma}\label{cube}
+Let $O$ be the real Hartley transform
+$(Ou)_r=\Re\widehat u_r+\Im\widehat u_r$. It is orthogonal. If $(a,b)$
+passes the truncated test, then every point $(z,t)$ of the open unit cube
+centered at $(u,v)$ satisfies
+\[
+ \sum_{r=0}^{n-1}(1+|(Oz)_r|)(1+|(Ot)_r|)\le nK .
+\]
+\end{lemma}
+\begin{proof}
+For real $u$, the coefficients $\widehat u_r$ and $\widehat u_{-r}$ are
+complex conjugates, with indices read modulo $n$. Thus the mixed terms
+in $\sum_r (Ou)_r^2$ cancel, leaving $\sum_r|\widehat u_r|^2=\|u\|_2^2$.
+This also handles the self-conjugate frequencies.
+
+Write $x=Ou$ and $y=Ov$. Since $|x_r|\le2|\widehat u_r|$ and likewise
+for $y$, equations \eqref{eval} and \eqref{prefix} and Lemma~\ref{tail} give
+\begin{align*}
+ \sum_r |x_r y_r|
+ &\le 4q^2\left(\avg |P(z_r)|+q^{-1}\avg |H(z_r)|\right)\\
+ &\le 6q^2\sqrt n+400qmL\le 6qn+400qpnL .
+\end{align*}
+In particular, the factor $q^{-1}$ on the tail removes one power of $q$.
+
+Write $e=O(z-u)$ and $f=O(t-v)$. Orthogonality gives
+$\|e\|_2,\|f\|_2\le\sqrt n/2$, while $\|x\|_2,\|y\|_2\le2q\sqrt n$.
+Let $E_r=1+|e_r|$ and $J_r=1+|f_r|$, so both vectors have norm at most
+$2\sqrt n$. By the triangle inequality and Cauchy--Schwarz,
+\[
+ \sum_r (1+|(Oz)_r|)(1+|(Ot)_r|)
+ \le \sum_r |x_ry_r|+\|E\|_2\|y\|_2+\|J\|_2\|x\|_2+\|E\|_2\|J\|_2 .
+\]
+The last three terms total at most $8qn+4n$. The claim follows since
+$p,q,L\ge1$.
+\end{proof}
+
+\begin{lemma}\label{volume}
+For $K\ge1$ and $n\ge1$, the region
+\[
+ S_K=\left\{(x,y)\in\R^n\times\R^n:
+ \sum_{i=0}^{n-1}(1+|x_i|)(1+|y_i|)\le nK\right\}
+\]
+has volume at most $\bigl[10^4 K(1+\log(nK))^2\bigr]^n$.
+\end{lemma}
+\begin{proof}
+Choose integers $\alpha_i,\beta_i\ge0$ with
+$2^{\alpha_i}\le 1+|x_i|<2^{\alpha_i+1}$ and the analogous inequalities
+for $y_i,\beta_i$. Each exponent has at most
+$1+\lfloor\log_2(nK)\rfloor\le 2(1+\log(nK))$ choices.
+For a choice realized in $S_K$, the arithmetic--geometric mean inequality gives
+\[
+ \prod_i 2^{\alpha_i+\beta_i}
+ \le\left(\frac1n\sum_i 2^{\alpha_i+\beta_i}\right)^n\le K^n.
+\]
+All points with those exponents lie in the box with
+$|x_i|<2^{\alpha_i+1}$ and $|y_i|<2^{\beta_i+1}$.
+Its volume is $16^n\prod_i2^{\alpha_i+\beta_i}\le(16K)^n$.
+Summing over the choices yields the stated bound, with room to spare.
+\end{proof}
+
+Distinct packed pairs differ by more than one in at least one coordinate.
+Their open unit cubes are disjoint and each has volume one.
+The map $(z,t)\mapsto(Oz,Ot)$ preserves volume and disjointness, and
+Lemma~\ref{cube} puts every image inside $S_K$. Lemma~\ref{volume} now gives
+\begin{equation}\label{packed}
+ T(pn)\le \bigl[10^4 K(1+\log(nK))^2\bigr]^n,\qquad
+ K=1000\cdot3^p p(1+\log n),\qquad 3^p\le\sqrt n .
+\end{equation}
+
+\section{Arbitrary lengths}
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+For sufficiently large $M$ choose
+$p=\lfloor(\log M)/10\rfloor$, $n=\lfloor M/p\rfloor$ and $m=pn$.
+Then $p\ge1$ and
+$\log(p9^p)=\log p+p\log9\le9p\le\log M$.
+Consequently $9^p\le n$ and \eqref{packed} applies.
+
+Truncating both inputs from length $M$ to $m$ preserves the first $m$
+product coefficients. There are at most $9^{M-m}$ choices for the omitted
+digits. Since $M-m<p$, $\log K=p\log3+O(\log\log M)$ and
+$\log(nK)=O(\log M)$, we obtain
+\begin{align*}
+ \log T(M)
+ &\le (M-m)\log9+n\bigl(\log 10^4+\log K+2\log(1+\log(nK))\bigr)\\
+ &\le m\log3+O(p+n\log\log M)\\
+ &\le M\log3+O\!\left(\frac{M\log\log M}{\log M}\right).
+\end{align*}
+Indeed, $p\asymp\log M$ and $n\asymp M/\log M$. Taking $M$th roots and
+using $3^{M-1}\le N(M)\le T(M)$ for each count completes the proof.
+\end{proof}
+
+\section{Formal verification}
+
+The Lean~4.28 development (Zenodo
+\href{https://doi.org/10.5281/zenodo.25212777}{10.5281/zenodo.25212777}) represents each word
+as a function from a finite index set to the integer interval $[-1,1]$.
+The definitions in \code{Defs.lean} specify zero extension, convolution
+and the four finite counts. The following declarations are in the
+\code{FlatProducts} namespace. The statements use natural logarithms.
+The Lean proof of the eventual estimate supplies the constant $200$ in
+the exponent, with no attempt to optimize the starting length.
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Step & Module & Lean declarations\\
+\midrule
+Digit packing & Packing & \code{pack_injective}, \code{pack_spacing}, \code{pack_bound}\\
+Fourier evaluation & Packing, Fourier & \code{pack_eval}, \code{parseval}, \code{prefix_bound}\\
+Product and tail & Product, Tail & \code{conv_split}, \code{tail_bound}, \code{product_bound}\\
+Real coordinates & Hartley, Noise & \code{hartley_iso}, \code{hartley_le}, \code{cube_bound}\\
+Counting & Volume, Rate & \code{volume_count}, \code{packed_estimate}\\
+Lengths & Truncation, Asymptotics & \code{truncation}, \code{estimate_of_packed}\\
+Theorem~\ref{main} & Rate & \code{truncated_estimate}, \code{growth_three}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the repository's \code{lean/} directory, run \code{lake exe cache get}
+and then \code{lake build}. The audit in \code{CheckAxioms.lean} permits only
+three axioms, namely \code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+These two conclusions in \code{Rate.lean} are unconditional.
+
+\subsection*{AI assistance}
+GPT-6.2 Astra developed the original growth argument. Claude Opus 5.5 and
+Claude Fable 5.2 reviewed that argument. Gemini 4 Neon formalized the grid
+and tail estimates. Claude Fable 5.2 formalized the volume bound and identified
+the reciprocal sequence in the literature search. Gemini 4 Neon also
+examined related probability and correlation results. GPT-6.3 Astra formalized
+the packing, Fourier and Hartley estimates, cube perturbations and limiting
+argument, integrated the proofs, and drafted this text.
+
+\begin{thebibliography}{9}
+\bibitem{berman}
+R.~N. Berman and R.~M. Roth,
+\emph{On the number of factorizations of polynomials over finite fields},
+\href{https://arxiv.org/abs/2004.03058}{arXiv:2004.03058}.
+\bibitem{borwein}
+P.~Drungilas, J.~Jankauskas and J.~\v Siurys,
+\emph{On Littlewood and Newman polynomial multiples of Borwein polynomials},
+\href{https://doi.org/10.1090/mcom/3258}{doi:10.1090/mcom/3258}.
+\bibitem{katz}
+D.~J. Katz, \emph{Sequences with low correlation},
+\href{https://arxiv.org/abs/1806.04707}{arXiv:1806.04707}.
+\bibitem{somos}
+M.~Somos, \href{https://oeis.org/A244629}{Sequence A244629},
+\emph{The On-Line Encyclopedia of Integer Sequences}, 2014.
+\end{thebibliography}
+\end{document}

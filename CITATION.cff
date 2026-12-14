@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or paper, please cite it as below."
+type: software
+title: "The exponential growth rate of flat ternary polynomial products: A Lean-verified proof"
+authors:
+  - family-names: Lopez
+    given-names: Eblin
+    email: eblin@eblin.dev
+    orcid: "https://orcid.org/0009-0007-5799-9512"
+doi: 10.5281/zenodo.25212777
+repository-code: "https://github.com/eblin/flat-ternary-products"
+date-released: 2026-12-14
+version: 0.1.0
+license: Apache-2.0
+keywords:
+  - flat polynomials
+  - ternary polynomials
+  - polynomial multiplication
+  - Littlewood polynomials
+  - Borwein polynomials
+  - aperiodic cross-correlation
+  - Lean 4
+  - formal verification
